@@ -1,0 +1,20 @@
+{
+  "name": "trungnam-math-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "preview": "nuxt preview",
+    "postinstall": "nuxt prepare"
+  },
+  "dependencies": {
+    "katex": "0.16.11",
+    "marked": "14.1.4",
+    "nuxt": "3.15.4",
+    "qrcode": "1.5.4",
+    "tus-js-client": "^4.2.3",
+    "vue": "3.5.13",
+    "vue-router": "4.5.0"
+  }
+}

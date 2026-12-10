@@ -1,0 +1,37 @@
+# Chạy toàn bộ hệ thống: docker compose up -d --build
+# Sau lần đầu: docker compose exec api python -m app.seed   (nạp dữ liệu mẫu)
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: tnme, POSTGRES_PASSWORD: "${DB_PASSWORD:-doi-mat-khau-db}", POSTGRES_DB: tnme }
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U tnme"], interval: 5s, retries: 10 }
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    env_file: ./backend/.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tnme:${DB_PASSWORD:-doi-mat-khau-db}@db:5432/tnme
+    volumes: [uploads:/app/uploads]
+    depends_on: { db: { condition: service_healthy } }
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    environment:
+      NUXT_API_INTERNAL: http://api:8000
+      NUXT_PUBLIC_API_BASE: ${PUBLIC_API_URL:-http://localhost:8000}
+      NUXT_PUBLIC_SITE_URL: ${SITE_URL:-http://localhost:3000}
+    depends_on: [api]
+    restart: unless-stopped
+
+  # Caddy: HTTPS tự động, nén, chuyển /api và /api/v1/ws (WebSocket) sang backend
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data]
+    depends_on: [web, api]
+    restart: unless-stopped
+
+volumes: { pgdata: {}, uploads: {}, caddy_data: {} }

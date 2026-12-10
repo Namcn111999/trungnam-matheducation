@@ -123,6 +123,8 @@ def can_read_media(db, user, media: MediaFile) -> bool:
         lesson, course = lesson_with_course(db, att.lesson_id)
         if can_view_lesson(db, user, lesson, course):
             return True
+    if media.kind == MediaKind.DOCUMENT and user.role in (Role.TEACHER, Role.ASSISTANT):
+        return True  # file bài nộp của học sinh
     return False
 
 

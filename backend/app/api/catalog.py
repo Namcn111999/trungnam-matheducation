@@ -408,3 +408,27 @@ def import_book(book_id: int, data: BookImportIn, user: TeacherUser, db: DB):
     created = import_nodes(db, book, data.nodes, author_id=user.id)
     db.commit()
     return {"created": created}
+
+
+# ================================================================= TÌM KIẾM
+@public.get("/search", response_model=dict)
+def search(db: DB, q: str, limit: int = 10):
+    """Tìm nhanh trên khoá học, lời giải, tài liệu (có dấu hoặc không dấu)."""
+    q = q.strip()[:100]
+    if len(q) < 2:
+        return {"courses": [], "solutions": [], "documents": []}
+    s = f"%{slugify(q)}%"
+    like = f"%{q}%"
+    limit = min(limit, 30)
+    courses = db.scalars(select(Course).where(Course.status == "published", or_(Course.title.ilike(like), Course.slug.like(s)))
+                         .limit(limit)).all()
+    nodes = db.execute(select(BookNode, Book).join(Book, Book.id == BookNode.book_id)
+                       .where(or_(BookNode.title.ilike(like), BookNode.slug.like(s), BookNode.path.like(s)))
+                       .order_by(Book.grade).limit(limit * 2)).all()
+    docs = db.scalars(select(Document).where(Document.is_published.is_(True),
+                                             or_(Document.title.ilike(like), Document.slug.like(s))).limit(limit)).all()
+    return {
+        "courses": [{"title": c.title, "url": f"/khoa-hoc/{c.slug}", "grade": c.grade} for c in courses],
+        "solutions": [{"title": n.title, "book": b.title, "grade": b.grade, "url": f"/{b.path}/{n.path}"} for n, b in nodes],
+        "documents": [{"title": d.title, "url": f"/tai-lieu/{d.slug}", "category": d.category} for d in docs],
+    }

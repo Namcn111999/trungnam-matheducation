@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /hoc-sinh/
+Disallow: /phu-huynh/
+Disallow: /giao-vien/
+Disallow: /quan-tri/
+Disallow: /thanh-toan
+Disallow: /don-hang/
+Sitemap: /sitemap.xml

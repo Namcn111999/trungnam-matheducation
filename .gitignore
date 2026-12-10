@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+backend/uploads/
+node_modules/
+.nuxt/
+.output/
+.DS_Store
