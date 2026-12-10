@@ -5,12 +5,12 @@ from pydantic import BaseModel, Field, model_validator
 from app.models.enums import DiscountType, OrderStatus, PaymentProvider
 from app.schemas.common import ORM
 
-ONLINE_PROVIDERS = (PaymentProvider.PAYOS, PaymentProvider.VNPAY, PaymentProvider.MOMO, PaymentProvider.MOCK)
+ONLINE_PROVIDERS = (PaymentProvider.VIETQR, PaymentProvider.PAYOS, PaymentProvider.VNPAY, PaymentProvider.MOMO, PaymentProvider.MOCK)
 
 
 class CheckoutIn(BaseModel):
     course_ids: list[int] = Field(min_length=1)
-    provider: PaymentProvider = PaymentProvider.PAYOS
+    provider: PaymentProvider = PaymentProvider.VIETQR
     coupon_code: str | None = None
     beneficiary_id: int | None = None  # phụ huynh mua cho con
     bank_code: str | None = None  # VNPay: VNPAYQR, VNBANK, INTCARD…
@@ -23,7 +23,7 @@ class CheckoutIn(BaseModel):
 
 
 class PayIn(BaseModel):
-    provider: PaymentProvider = PaymentProvider.PAYOS
+    provider: PaymentProvider = PaymentProvider.VIETQR
     bank_code: str | None = None
 
 
@@ -65,7 +65,7 @@ class OrderOut(ORM):
 class CheckoutOut(BaseModel):
     order: OrderOut
     checkout_url: str | None = None  # None nếu đơn 0đ (đã ghi danh luôn)
-    extra: dict = {}  # PayOS: qr_code (chuỗi VietQR để tự vẽ QR), MoMo: deeplink…
+    extra: dict = {}  # VietQR: qr_payload, account_no, memo, expires_at… PayOS: qr_code (chuỗi VietQR để tự vẽ QR), MoMo: deeplink…
 
 
 class CouponIn(BaseModel):
@@ -121,3 +121,53 @@ class ManualEnrollIn(BaseModel):
 
 class MarkPaidIn(BaseModel):
     note: str | None = None
+
+
+# ----------------------------------------------------------------- VietQR / đối soát ngân hàng
+class PaymentSettingsOut(ORM):
+    bank_bin: str | None
+    bank_name: str | None
+    account_no: str | None
+    account_name: str | None
+    memo_prefix: str
+    qr_ttl_minutes: int
+    pending_change: dict | None
+    pending_effective_at: datetime | None
+    configured: bool = False
+
+
+class BankAccountIn(BaseModel):
+    bank_bin: str = Field(pattern=r"^\d{6}$")
+    bank_name: str = Field(min_length=2, max_length=100)
+    account_no: str = Field(pattern=r"^[0-9A-Za-z]{4,30}$")
+    account_name: str = Field(min_length=2, max_length=100)
+
+
+class PaymentOptionsIn(BaseModel):
+    memo_prefix: str | None = Field(default=None, pattern=r"^[A-Z]{2,4}$")
+    qr_ttl_minutes: int | None = Field(default=None, ge=5, le=120)
+
+
+class BankTxnOut(ORM):
+    id: int
+    source: str
+    external_id: str
+    account_no: str | None
+    amount: int
+    content: str
+    reference: str | None
+    transacted_at: datetime | None
+    status: str
+    reason: str | None
+    order_id: int | None
+    order_code: str | None = None
+    created_at: datetime
+
+
+class AssignTxnIn(BaseModel):
+    order_code: str
+    note: str | None = None
+
+
+class IgnoreTxnIn(BaseModel):
+    note: str = Field(min_length=2, max_length=200)

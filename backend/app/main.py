@@ -4,7 +4,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import auth, courses, exams, learning, media, orders, parents, payments, reports, users
+from app.api import bank, auth, courses, exams, learning, media, orders, parents, payments, reports, users
 from app.core.config import settings
 
 app = FastAPI(
@@ -28,7 +28,7 @@ for r in (
     auth.router, users.router, parents.router,
     courses.public, courses.manage, courses.admin, courses.webhooks,
     media.router, learning.router,
-    orders.router, orders.admin, payments.router,
+    orders.router, orders.admin, payments.router, bank.webhook, bank.admin,
     exams.bank, exams.manage, exams.student,
     reports.router,
 ):

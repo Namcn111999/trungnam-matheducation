@@ -64,6 +64,10 @@ class Settings(BaseSettings):
     # --- Thanh toán giả lập cho lúc phát triển frontend ---
     ENABLE_MOCK_PAYMENT: bool = True
 
+    # VietQR + webhook biến động số dư (SePay: header "Authorization: Apikey <key>", Casso: "Secure-Token: <key>")
+    BANK_WEBHOOK_API_KEY: str | None = None
+    BANK_ACCOUNT_CHANGE_DELAY_HOURS: int = 24
+
     # --- Tài khoản admin đầu tiên (lệnh seed) ---
     FIRST_ADMIN_EMAIL: str = "admin@trungnam.edu.vn"
     FIRST_ADMIN_PASSWORD: str = "DoiMatKhau@123"

@@ -52,6 +52,7 @@ class PaymentProvider(StrEnum):
     MANUAL = "manual"  # admin xác nhận chuyển khoản thủ công
     FREE = "free"
     MOCK = "mock"  # chỉ dùng khi phát triển
+    VIETQR = "vietqr"  # chuyển khoản QR vào tài khoản ngân hàng của trung tâm, đối soát tự động qua webhook
 
 
 class TransactionStatus(StrEnum):
@@ -88,3 +89,10 @@ class AttemptStatus(StrEnum):
     IN_PROGRESS = "in_progress"
     SUBMITTED = "submitted"  # chờ chấm tự luận
     GRADED = "graded"
+
+
+class BankTxnStatus(StrEnum):
+    MATCHED = "matched"  # đã khớp đơn và ghi danh tự động
+    NEEDS_REVIEW = "needs_review"  # sai số tiền / đơn đã thanh toán / không tìm thấy mã → admin xử lý
+    RESOLVED = "resolved"  # admin đã gán thủ công cho một đơn
+    IGNORED = "ignored"  # không liên quan (tiền ra, chuyển khoản khác…)

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, UTCDateTime, utcnow
 from app.models.course import Course
-from app.models.enums import DiscountType, OrderStatus, PaymentProvider, TransactionStatus
+from app.models.enums import BankTxnStatus, DiscountType, OrderStatus, PaymentProvider, TransactionStatus
 from app.models.user import TimestampMixin, User, enum_type
 
 
@@ -42,6 +42,8 @@ class Order(TimestampMixin, Base):
     paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     note: Mapped[str | None] = mapped_column(String(500))
+    # Nội dung chuyển khoản VietQR (vd. TNM26K7Q2M), duy nhất toàn hệ thống
+    memo_code: Mapped[str | None] = mapped_column(String(20), unique=True, index=True)
 
     buyer: Mapped[User] = relationship(foreign_keys=[buyer_id])
     beneficiary: Mapped[User] = relationship(foreign_keys=[beneficiary_id])
@@ -95,3 +97,60 @@ class Enrollment(Base):
 
     user: Mapped[User] = relationship()
     course: Mapped[Course] = relationship()
+
+
+class PaymentSettings(Base):
+    """Cấu hình tài khoản nhận tiền (một dòng duy nhất, id = 1).
+    Đổi số tài khoản không có hiệu lực ngay mà chờ PENDING_HOURS để chống chiếm quyền admin rồi đổi tài khoản."""
+
+    __tablename__ = "payment_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    bank_bin: Mapped[str | None] = mapped_column(String(10))  # mã BIN NAPAS, vd. 970436 (Vietcombank)
+    bank_name: Mapped[str | None] = mapped_column(String(100))
+    account_no: Mapped[str | None] = mapped_column(String(30))
+    account_name: Mapped[str | None] = mapped_column(String(100))
+    memo_prefix: Mapped[str] = mapped_column(String(6), default="TNM")
+    qr_ttl_minutes: Mapped[int] = mapped_column(Integer, default=15)
+    pending_change: Mapped[dict | None] = mapped_column(JSON)  # {bank_bin, bank_name, account_no, account_name}
+    pending_effective_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
+
+
+class BankTransaction(Base):
+    """Giao dịch tiền vào tài khoản ngân hàng, nhận từ webhook (SePay/Casso)."""
+
+    __tablename__ = "bank_transactions"
+    __table_args__ = (UniqueConstraint("source", "external_id", name="uq_bank_txn_source_external"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source: Mapped[str] = mapped_column(String(20))  # sepay | casso
+    external_id: Mapped[str] = mapped_column(String(100))
+    account_no: Mapped[str | None] = mapped_column(String(30))
+    amount: Mapped[int] = mapped_column(Integer)
+    content: Mapped[str] = mapped_column(String(500), default="")
+    reference: Mapped[str | None] = mapped_column(String(100))  # mã tham chiếu ngân hàng
+    transacted_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    status: Mapped[BankTxnStatus] = mapped_column(enum_type(BankTxnStatus), index=True)
+    reason: Mapped[str | None] = mapped_column(String(200))  # vì sao cần xem xét
+    order_id: Mapped[int | None] = mapped_column(ForeignKey("orders.id", ondelete="SET NULL"), index=True)
+    resolved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    raw: Mapped[dict | None] = mapped_column(JSON)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+
+    order: Mapped[Order | None] = relationship()
+
+
+class AuditLog(Base):
+    """Nhật ký thao tác nhạy cảm của admin (tiền, quyền, cấu hình)."""
+
+    __tablename__ = "audit_logs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    action: Mapped[str] = mapped_column(String(60), index=True)
+    target: Mapped[str | None] = mapped_column(String(100))
+    data: Mapped[dict | None] = mapped_column(JSON)
+    ip: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, index=True)

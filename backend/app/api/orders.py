@@ -11,6 +11,7 @@ from app.models import Coupon, Course, Enrollment, Order, PaymentTransaction, Us
 from app.models.enums import OrderStatus, PaymentProvider, Role, TransactionStatus
 from app.schemas.common import Message, PageOut
 from app.schemas.commerce import (
+    ONLINE_PROVIDERS,
     CheckoutIn,
     CheckoutOut,
     CouponCheckIn,
@@ -34,6 +35,7 @@ from app.services.orders import (
     new_ref_code,
 )
 from app.services.payments import VNPay, MoMo, PayOS
+from app.services.vietqr import audit, start_vietqr
 
 router = APIRouter(tags=["Đơn hàng & Thanh toán"])
 admin = APIRouter(prefix="/admin", tags=["Quản trị - Bán hàng"])
@@ -57,6 +59,9 @@ def frontend_result_url(order: Order) -> str:
 def start_payment(db, order: Order, provider: PaymentProvider, request: Request, bank_code: str | None = None) -> CheckoutOut:
     if provider == PaymentProvider.MOCK and (not settings.ENABLE_MOCK_PAYMENT or settings.is_production):
         raise HTTPException(400, "Thanh toán giả lập chỉ dùng khi phát triển")
+    if provider == PaymentProvider.VIETQR:
+        _, extra = start_vietqr(db, order)
+        return CheckoutOut(order=order_out(order), checkout_url=None, extra=extra)
     txn = PaymentTransaction(order_id=order.id, provider=provider, ref_code=new_ref_code(db), amount=order.total)
     db.add(txn)
     db.flush()
@@ -115,7 +120,7 @@ def retry_payment(code: str, data: PayIn, request: Request, user: CurrentUser, d
     order = _my_order(db, user, code)
     if order.status != OrderStatus.PENDING:
         raise HTTPException(400, "Đơn hàng không ở trạng thái chờ thanh toán")
-    if data.provider not in (PaymentProvider.PAYOS, PaymentProvider.VNPAY, PaymentProvider.MOMO, PaymentProvider.MOCK):
+    if data.provider not in ONLINE_PROVIDERS:
         raise HTTPException(400, "Cổng thanh toán không hợp lệ")
     order.expires_at = utcnow() + timedelta(minutes=settings.ORDER_EXPIRE_MINUTES)
     return start_payment(db, order, data.provider, request, data.bank_code)
@@ -182,7 +187,7 @@ def admin_orders(_: AdminUser, db: DB, page: Page, status: OrderStatus | None = 
 
 
 @admin.post("/orders/{code}/mark-paid", response_model=OrderOut)
-def admin_mark_paid(code: str, data: MarkPaidIn, _: AdminUser, db: DB):
+def admin_mark_paid(code: str, data: MarkPaidIn, user: AdminUser, db: DB):
     """Xác nhận thủ công khi khách chuyển khoản trực tiếp."""
     order = db.scalar(select(Order).where(Order.code == code))
     if not order:
@@ -190,18 +195,20 @@ def admin_mark_paid(code: str, data: MarkPaidIn, _: AdminUser, db: DB):
     if order.status == OrderStatus.PAID:
         raise HTTPException(400, "Đơn đã thanh toán")
     order.note = data.note
+    audit(db, user.id, "order.mark_paid", f"order:{order.code}", {"total": order.total, "note": data.note})
     mark_order_paid(db, lock_order(db, order.id), PaymentProvider.MANUAL)
     return order_out(order)
 
 
 @admin.post("/orders/{code}/refund", response_model=OrderOut)
-def admin_refund(code: str, data: MarkPaidIn, _: AdminUser, db: DB):
+def admin_refund(code: str, data: MarkPaidIn, user: AdminUser, db: DB):
     """Đánh dấu đã hoàn tiền (hoàn tiền thực tế làm trên cổng thanh toán) và thu hồi quyền học."""
     order = db.scalar(select(Order).where(Order.code == code))
     if not order or order.status != OrderStatus.PAID:
         raise HTTPException(400, "Chỉ hoàn được đơn đã thanh toán")
     order.status = OrderStatus.REFUNDED
     order.note = data.note
+    audit(db, user.id, "order.refund", f"order:{order.code}", {"total": order.total, "note": data.note})
     db.execute(delete(Enrollment).where(Enrollment.order_id == order.id))
     db.commit()
     return order_out(order)
