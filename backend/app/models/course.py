@@ -42,6 +42,7 @@ class Course(TimestampMixin, Base):
     review_note: Mapped[str | None] = mapped_column(Text)  # ghi chú của admin khi từ chối
     is_featured: Mapped[bool] = mapped_column(Boolean, default=False)
     access_days: Mapped[int | None] = mapped_column(Integer)  # None = học trọn đời
+    included_in_pro: Mapped[bool] = mapped_column(Boolean, default=False)  # thành viên Pro học miễn phí
     teacher_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     published_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 

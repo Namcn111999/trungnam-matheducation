@@ -42,6 +42,7 @@ class Order(TimestampMixin, Base):
     paid_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     note: Mapped[str | None] = mapped_column(String(500))
+    student_ids: Mapped[list | None] = mapped_column(JSON)  # gói gia đình: các con được hưởng
     # Nội dung chuyển khoản VietQR (vd. TNM26K7Q2M), duy nhất toàn hệ thống
     memo_code: Mapped[str | None] = mapped_column(String(20), unique=True, index=True)
 
@@ -56,11 +57,14 @@ class OrderItem(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
-    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"))
+    course_id: Mapped[int | None] = mapped_column(ForeignKey("courses.id"))
+    plan_id: Mapped[int | None] = mapped_column(ForeignKey("plans.id"))
+    document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id"))
+    title: Mapped[str | None] = mapped_column(String(255))  # lưu tên tại thời điểm mua
     price: Mapped[int] = mapped_column(Integer)
 
     order: Mapped[Order] = relationship(back_populates="items")
-    course: Mapped[Course] = relationship()
+    course: Mapped[Course | None] = relationship()
 
 
 class PaymentTransaction(Base):

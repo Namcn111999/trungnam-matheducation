@@ -9,7 +9,10 @@ ONLINE_PROVIDERS = (PaymentProvider.VIETQR, PaymentProvider.PAYOS, PaymentProvid
 
 
 class CheckoutIn(BaseModel):
-    course_ids: list[int] = Field(min_length=1)
+    course_ids: list[int] = []
+    document_ids: list[int] = []
+    plan_id: int | None = None
+    student_ids: list[int] | None = None  # gói gia đình
     provider: PaymentProvider = PaymentProvider.VIETQR
     coupon_code: str | None = None
     beneficiary_id: int | None = None  # phụ huynh mua cho con
@@ -40,7 +43,9 @@ class CouponCheckOut(BaseModel):
 
 
 class OrderItemOut(ORM):
-    course_id: int
+    course_id: int | None = None
+    plan_id: int | None = None
+    document_id: int | None = None
     price: int
     title: str | None = None
     slug: str | None = None

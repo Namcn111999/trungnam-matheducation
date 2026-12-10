@@ -57,7 +57,12 @@ def can_learn_course(db: Session, user: User | None, course: Course) -> bool:
         return False
     if is_course_staff(db, user, course):
         return True
-    return active_enrollment(db, user.id, course.id) is not None
+    if active_enrollment(db, user.id, course.id) is not None:
+        return True
+    if course.included_in_pro:
+        from app.services.entitlements import is_pro
+        return is_pro(db, user)
+    return False
 
 
 def lesson_with_course(db: Session, lesson_id: int) -> tuple[Lesson, Course]:

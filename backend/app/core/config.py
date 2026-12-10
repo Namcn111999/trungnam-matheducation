@@ -68,6 +68,14 @@ class Settings(BaseSettings):
     BANK_WEBHOOK_API_KEY: str | None = None
     BANK_ACCOUNT_CHANGE_DELAY_HOURS: int = 24
 
+    # Nội dung
+    FREE_SOLUTIONS_PER_DAY: int = 5
+
+    # Trợ lý AI soạn giáo án / đề (Anthropic API). Không có khoá → trả về prompt để giáo viên tự dán vào AI.
+    ANTHROPIC_API_KEY: str | None = None
+    ANTHROPIC_MODEL: str = "claude-sonnet-5-5"
+    AI_DAILY_LIMIT_PER_TEACHER: int = 50
+
     # --- Tài khoản admin đầu tiên (lệnh seed) ---
     FIRST_ADMIN_EMAIL: str = "admin@trungnam.edu.vn"
     FIRST_ADMIN_PASSWORD: str = "DoiMatKhau@123"

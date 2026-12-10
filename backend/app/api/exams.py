@@ -393,6 +393,11 @@ def _exam_access(db, user: User, exam: Exam) -> tuple[bool, str | None]:
         _, course = lesson_with_course(db, lesson.id)
         if can_view_lesson(db, user, lesson, course):
             return True, None
+    from app.models import Assignment, ClassMember
+    assigned = select(Assignment.id).join(ClassMember, ClassMember.classroom_id == Assignment.classroom_id).where(
+        Assignment.exam_id == exam.id, ClassMember.student_id == user.id)
+    if db.scalar(assigned.limit(1)):
+        return True, None
     return False, "Bạn cần đăng ký khoá học có đề này"
 
 

@@ -83,7 +83,7 @@ class PayOS:
             "description": description,
             "returnUrl": return_url,
             "cancelUrl": cancel_url,
-            "items": [{"name": i.course.title[:100], "quantity": 1, "price": i.price} for i in order.items],
+            "items": [{"name": (i.title or "Sản phẩm")[:100], "quantity": 1, "price": i.price} for i in order.items],
             "expiredAt": int(order.expires_at.timestamp()) if order.expires_at else None,
             "signature": cls.payment_request_signature(txn.amount, cancel_url, description, order_code, return_url,
                                                        settings.PAYOS_CHECKSUM_KEY),

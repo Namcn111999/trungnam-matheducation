@@ -169,8 +169,10 @@ def revenue_report(_: AdminUser, db: DB, date_from: date | None = None, date_to:
         by_provider[key] = by_provider.get(key, 0) + o.total
         # phân bổ giảm giá theo tỉ lệ giá từng khoá
         for item in o.items:
+            if not item.course_id:
+                continue
             share = round(o.total * item.price / o.subtotal) if o.subtotal else 0
-            row = by_course.setdefault(item.course_id, [item.course.title, 0, 0])
+            row = by_course.setdefault(item.course_id, [item.title or item.course.title, 0, 0])
             row[1] += 1
             row[2] += share
     days = []

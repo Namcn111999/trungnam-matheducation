@@ -43,8 +43,8 @@ admin = APIRouter(prefix="/admin", tags=["Quản trị - Bán hàng"])
 
 def order_out(order: Order) -> OrderOut:
     out = OrderOut.model_validate(order)
-    out.items = [OrderItemOut(course_id=i.course_id, price=i.price, title=i.course.title, slug=i.course.slug)
-                 for i in order.items]
+    out.items = [OrderItemOut(course_id=i.course_id, plan_id=i.plan_id, document_id=i.document_id, price=i.price,
+                              title=i.title, slug=i.course.slug if i.course else None) for i in order.items]
     return out
 
 
@@ -107,7 +107,8 @@ def check_coupon(data: CouponCheckIn, user: CurrentUser, db: DB):
 
 @router.post("/orders/checkout", response_model=CheckoutOut, status_code=201)
 def checkout(data: CheckoutIn, request: Request, user: CurrentUser, db: DB):
-    order = build_order(db, user, data.course_ids, data.beneficiary_id, data.coupon_code)
+    order = build_order(db, user, data.course_ids, data.beneficiary_id, data.coupon_code,
+                        data.plan_id, data.document_ids, data.student_ids)
     if order.total == 0:
         mark_order_paid(db, order, PaymentProvider.FREE)
         return CheckoutOut(order=order_out(order))
