@@ -29,6 +29,8 @@ services:
   # Caddy: HTTPS tự động, nén, chuyển /api và /api/v1/ws (WebSocket) sang backend
   caddy:
     image: caddy:2
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
     ports: ["80:80", "443:443"]
     volumes: [./Caddyfile:/etc/caddy/Caddyfile, caddy_data:/data]
     depends_on: [web, api]
