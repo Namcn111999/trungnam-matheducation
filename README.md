@@ -47,6 +47,17 @@ docker compose exec api python -m app.seed
 Sau đó đăng nhập admin → **Tài khoản nhận tiền** để nhập ngân hàng, số tài khoản; trên SePay/Casso đặt webhook
 `https://<domain>/api/v1/payments/bank/webhook` với khoá bằng `BANK_WEBHOOK_API_KEY`.
 
+## Máy chủ ở nhà (nhiều website trên một máy)
+
+```
+deploy/edge/                 cổng chung: Cloudflare Tunnel + Caddy, chia việc theo tên miền
+docker-compose.home.yml      cho site Toán tham gia mạng "edge" (tắt Caddy riêng)
+```
+
+1. Chép `deploy/edge` ra `C:\server\edge`, tạo `.env` (TUNNEL_TOKEN, TOAN_DOMAIN), chạy `docker compose up -d`.
+2. Trong repo này tạo `.env` có `COMPOSE_FILE=docker-compose.yml;docker-compose.home.yml` (Linux dùng `:`), `DB_PASSWORD`, `SITE_URL`, `PUBLIC_API_URL`; chạy `docker compose up -d --build`.
+3. Trên Cloudflare, mọi public hostname đều trỏ về `http://caddy:80`. Thêm site mới = một khối trong `deploy/edge/Caddyfile` + một hostname.
+
 ## Hiệu năng & bảo mật
 
 - Trang công khai (giải bài tập, khoá học, tài liệu) render sẵn và cache (SWR) → chịu tải lớn; SSR luôn ẩn danh nên không lộ dữ liệu cá nhân vào cache.

@@ -1,0 +1,33 @@
+# CỔNG CHUNG cho mọi website chạy trên máy chủ ở nhà (Toán, sau này Hoá, Lý...).
+# Chép cả thư mục này ra C:\server\edge (hoặc ~/server/edge), tạo file .env rồi:
+#   docker compose up -d
+# File .env cần:
+#   TUNNEL_TOKEN=<token lấy trên Cloudflare>
+#   TOAN_DOMAIN=trungnam.edu.vn
+services:
+  # Đường hầm: máy nhà chủ động nối ra Cloudflare, không mở cổng modem nào.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Chua dat TUNNEL_TOKEN trong file .env}
+    networks: [edge]
+    depends_on: [caddy]
+    restart: unless-stopped
+
+  # Người chia việc: nhìn tên miền + đường dẫn để chuyển tới đúng site, đúng phần.
+  caddy:
+    image: caddy:2
+    env_file: .env
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    networks: [edge]
+    restart: unless-stopped
+
+networks:
+  edge:
+    name: edge   # các site tham gia mạng này bằng "external: true"
+
+volumes:
+  caddy_data: {}

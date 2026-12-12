@@ -1,0 +1,43 @@
+# Mỗi website = một khối. Cloudflare đã lo HTTPS nên ở đây chỉ cần HTTP.
+{
+	auto_https off
+}
+
+(chung) {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+# ===== Toán: Trung Nam - Math Education =====
+http://{$TOAN_DOMAIN}, http://www.{$TOAN_DOMAIN} {
+	import chung
+	handle /api/* {
+		reverse_proxy toan-api:8000
+	}
+	handle /health {
+		reverse_proxy toan-api:8000
+	}
+	handle {
+		reverse_proxy toan-web:3000
+	}
+}
+
+# ===== Hoá (bỏ dấu # khi có site Hoá, thêm HOA_DOMAIN vào .env) =====
+# http://{$HOA_DOMAIN} {
+# 	import chung
+# 	handle /api/* {
+# 		reverse_proxy hoa-api:8000
+# 	}
+# 	handle {
+# 		reverse_proxy hoa-web:3000
+# 	}
+# }
+
+# Trang lạ (tên miền chưa khai báo) thì trả 404, không lộ site nào.
+:80 {
+	respond "Not found" 404
+}

@@ -1,0 +1,24 @@
+# Chạy trên máy chủ ở nhà, sau "cổng chung" deploy/edge (Cloudflare Tunnel + Caddy).
+# Trong file .env cạnh đây đặt (Windows dùng dấu ; , Linux/macOS dùng dấu :):
+#   COMPOSE_FILE=docker-compose.yml;docker-compose.home.yml
+# Khi đó "docker compose up -d --build" tự dùng cả hai file.
+services:
+  # Caddy riêng của site không cần nữa: cổng chung đã lo việc chia đường.
+  caddy:
+    profiles: ["tat"]
+
+  api:
+    networks:
+      default: {}
+      edge:
+        aliases: [toan-api]   # tên để cổng chung gọi tới; mỗi site một tên riêng
+
+  web:
+    networks:
+      default: {}
+      edge:
+        aliases: [toan-web]
+
+networks:
+  edge:
+    external: true   # mạng do deploy/edge tạo ra; phải chạy edge trước
