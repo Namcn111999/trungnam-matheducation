@@ -5,7 +5,7 @@
     <div v-for="k in kids" :key="k.id" class="card stack">
       <div class="row between wrap">
         <div class="row"><span class="avatar" style="width: 52px; height: 52px; font-size: 20px">{{ initials(k.full_name) }}</span><div><h3 style="margin: 0">{{ k.full_name }}</h3><span class="small muted">{{ k.grade ? 'Lớp ' + k.grade : '' }}{{ k.school ? ' · ' + k.school : '' }}</span></div></div>
-        <div class="row"><NuxtLink :to="`/phu-huynh/con/${k.id}`" class="btn soft sm">Báo cáo chi tiết</NuxtLink><NuxtLink :to="`/phu-huynh/mua-cho-con?for=${k.id}`" class="btn sm">Mua khoá học</NuxtLink></div>
+        <div class="row"><NuxtLink :to="`/phu-huynh/bao-cao/${k.id}`" class="btn soft sm">Báo cáo chi tiết</NuxtLink><NuxtLink :to="`/phu-huynh/mua-cho-con?for=${k.id}`" class="btn sm">Mua khoá học</NuxtLink></div>
       </div>
       <div class="grid g4 m-2col">
         <div class="card flat stat"><b>{{ k.report?.average_score_10 ?? '–' }}</b><span>Điểm TB</span></div>
